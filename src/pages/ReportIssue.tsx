@@ -9,6 +9,7 @@ import { ISSUE_CATEGORIES } from "../types";
 import { useTheme } from "../ThemeContext";
 import { useNotification } from "../contexts/NotificationContext";
 import { useAuth } from "../contexts/AuthContext";
+import { moderateContent, categorizeIssue } from "../lib/gemini";
 
 const playSuccessSound = () => {
   try {
@@ -336,12 +337,7 @@ export function ReportIssue() {
       setAiAnalyzing(true);
       
       // 0. Auto-Moderation Check
-      const modRes = await fetch("/api/moderate-content", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: description, imageBase64: mediaFiles[0]?.data })
-      });
-      const modData = await modRes.json();
+      const modData = await moderateContent(description, mediaFiles[0]?.data);
       if (!modData.approved) {
         setAiAnalyzing(false);
         setIsSubmitting(false);
@@ -350,12 +346,7 @@ export function ReportIssue() {
       }
 
       // 1. Ask Gemini to categorize and analyze the issue based on description and image
-      const res = await fetch("/api/categorize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description, imageBase64: mediaFiles[0]?.data })
-      });
-      const aiData = await res.json();
+      const aiData = await categorizeIssue(description, mediaFiles[0]?.data);
       
       const { collection, addDoc, serverTimestamp, doc: firestoreDoc } = await import("firebase/firestore");
       const { db } = await import("../lib/firebase");

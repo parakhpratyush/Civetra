@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Loader2, X } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
 import { FALLBACK_QA } from '../data/fallbackChat';
+import { chatWithBot } from '../lib/gemini';
 
 export default function Chatbot() {
   const { isDark } = useTheme();
@@ -31,15 +32,7 @@ export default function Chatbot() {
     setIsLoading(true);
 
     try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMessageText, history: messages })
-      });
-      
-      if (!res.ok) throw new Error('Backend unavailable');
-      
-      const data = await res.json();
+      const data = await chatWithBot(userMessageText, messages);
       setMessages(prev => [...prev, { role: 'bot', text: data.reply || "Sorry, I couldn't process that." }]);
     } catch (error) {
       console.warn("Chatbot backend unavailable, trying local fallback...");

@@ -6,6 +6,7 @@ import { useTheme } from '../ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthModal } from './AuthModal';
 import { Plus, User, LogOut, Shield } from 'lucide-react';
+import { getLatestInsights } from '../lib/gemini';
 
 export default function Navigation() {
   const [showHeader, setShowHeader] = useState(true);
@@ -29,12 +30,12 @@ export default function Navigation() {
   }, [lastScrollY]);
 
   useEffect(() => {
-    fetch('/api/latest-insights')
-      .then(res => res.json())
-      .then(data => {
-        if (data.insights) setInsights(data.insights);
-      })
-      .catch(err => console.error("Failed to fetch ticker insights:", err));
+    try {
+      const data = getLatestInsights();
+      if (data.insights) setInsights(data.insights);
+    } catch (err) {
+      console.error("Failed to fetch ticker insights:", err);
+    }
   }, []);
 
   const navLinks = [

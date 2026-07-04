@@ -7,6 +7,7 @@ import { AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Cart
 import { useTheme } from "../ThemeContext";
 import { Target, CheckCircle, Clock, AlertTriangle, Zap, User, Star, Box } from "lucide-react";
 import { ThreeDGallery } from "../components/ThreeDGallery";
+import { generateInsights } from "../lib/gemini";
 
 // Removed static mock data in favor of dynamic calculation
 
@@ -69,15 +70,7 @@ export function Dashboard() {
             .join('\n')
         : "No recent issues (Database is currently empty/new).";
 
-      fetch("/api/insights", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ issuesSummary })
-      })
-      .then(async res => {
-        if (!res.ok) throw new Error(`Server returned ${res.status}`);
-        return res.json();
-      })
+      generateInsights(issuesSummary)
       .then(data => {
         if (data.insights && data.insights.length > 0) {
           setInsights(data.insights);
