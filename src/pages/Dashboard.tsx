@@ -74,6 +74,7 @@ export function Dashboard() {
       .then(data => {
         if (data.insights && data.insights.length > 0) {
           setInsights(data.insights);
+          localStorage.setItem("latest_insights", JSON.stringify(data.insights));
         } else {
           throw new Error("Empty insights returned");
         }

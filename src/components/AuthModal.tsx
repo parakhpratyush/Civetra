@@ -143,7 +143,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       console.error("Signup error:", err);
       if (auth.currentUser) await signOut(auth);
       
-      let customError = 'Authentication failed. Please try again.';
+      let customError = err.message || 'Authentication failed. Please try again.';
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
         customError = 'You do not have an account on this website. Create an account.';
       } else if (err.code === 'auth/email-already-in-use') {
@@ -169,7 +169,6 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       const provider = new GoogleAuthProvider();
       const userCredential = await signInWithPopup(auth, provider);
       const user = userCredential.user;
-      const additionalInfo = getAdditionalUserInfo(userCredential);
       
       // Check if admin
       const adminRef = collection(db, 'admin');
@@ -177,42 +176,12 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       const adminSnap = await getDocs(q);
       const isPreProvisionedAdmin = !adminSnap.empty;
       
-      if (isLogin) {
-        // User is on "Sign In" tab. They must already have an account OR be an admin.
-        if (additionalInfo?.isNewUser && !isPreProvisionedAdmin) {
-          // It's a brand new account, meaning they didn't exist before.
-          await deleteUser(user); // Destroy the accidentally created account
-          await signOut(auth);
-          setError("Create account. You don't have an account in this.");
-          setLoading(false);
-          return;
-        } else if (!isPreProvisionedAdmin) {
-          const { getDoc } = await import('firebase/firestore');
-          const userDoc = await getDoc(doc(db, 'users', user.uid));
-          if (!userDoc.exists()) {
-            await signOut(auth);
-            setError("Create account. You don't have an account in this.");
-            setLoading(false);
-            return;
-          }
-        }
-      } else {
-        // User is on "Create Account" tab.
-        let shouldCreateDoc = additionalInfo?.isNewUser;
-        if (!additionalInfo?.isNewUser && !isPreProvisionedAdmin) {
-          const { getDoc } = await import('firebase/firestore');
-          const userDoc = await getDoc(doc(db, 'users', user.uid));
-          if (userDoc.exists()) {
-            await signOut(auth);
-            setError("You already have an account. Login using that.");
-            setLoading(false);
-            return;
-          } else {
-            shouldCreateDoc = true;
-          }
-        }
+      if (!isPreProvisionedAdmin) {
+        const { getDoc } = await import('firebase/firestore');
+        const userDoc = await getDoc(doc(db, 'users', user.uid));
         
-        if (shouldCreateDoc && !isPreProvisionedAdmin) {
+        // Auto-provision user document in Firestore if it doesn't exist
+        if (!userDoc.exists()) {
           await setDoc(doc(db, 'users', user.uid), {
             uid: user.uid,
             email: user.email,
@@ -235,7 +204,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       console.error("Google Auth error:", err);
       if (auth.currentUser) await signOut(auth);
       
-      let customError = 'Google Authentication failed. Please try again.';
+      let customError = err.message || 'Google Authentication failed. Please try again.';
       if (err.code === 'auth/account-exists-with-different-credential') {
         customError = 'You already have an account. Login using that.';
       } else if (err.code === 'auth/unauthorized-domain') {
